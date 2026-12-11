@@ -97,7 +97,6 @@ NAV = [
         ("Structuration juridique et fiscale", "structuration-juridique.html"),
         ("Accès à notre Family Office", "family-office.html"),
     ]),
-    ("L'Écosystème patrimonial", "ecosysteme-patrimonial/", None),
     ("Nous contacter", "contact.html", None),
 ]
 
