@@ -97,6 +97,7 @@ NAV = [
         ("Structuration juridique et fiscale", "structuration-juridique.html"),
         ("Accès à notre Family Office", "family-office.html"),
     ]),
+    ("L'Écosystème patrimonial", "ecosysteme-patrimonial/", None),
     ("Nous contacter", "contact.html", None),
 ]
 
@@ -3046,6 +3047,7 @@ def main():
     build_immobilier(); build_immobilier_pages(); build_scpi_page()
     build_structuration(); build_structuration_pages(); build_family_office(); build_family_office_pages()
     build_contact(); build_mentions()
+    import ecosysteme.build_ecosysteme as eco; eco.build_all()
     print("Done.")
 
 if __name__ == "__main__":
