@@ -28,7 +28,7 @@ MAIN = {
              "pluralité d’expertises. La Financière de Rochechouart propose un répertoire "
              "documentaire des différents acteurs de la place, permettant d’appréhender la "
              "diversité des institutions et des savoir-faire qui composent cet environnement.",
-    "hero_image": "paris-colonnade.jpg",
+    "hero_image": "ecosysteme-hero.jpg",
     "seo": {},
 }
 

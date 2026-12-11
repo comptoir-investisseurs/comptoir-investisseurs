@@ -72,7 +72,7 @@ TAIL = ("</main>%s<script src=\"/assets/js/main.js\"></script>"
         "<script src=\"/assets/js/supabase-config.js\"></script>"
         "<script src=\"/assets/js/ecosysteme.js\"></script></body></html>") % FOOTER
 
-def hero(eyebrow, h1, lede, crumbs):
+def hero(eyebrow, h1, lede, crumbs, img=None):
     items = []
     for i, (t, h) in enumerate(crumbs):
         if h:
@@ -82,12 +82,15 @@ def hero(eyebrow, h1, lede, crumbs):
         if i < len(crumbs) - 1:
             items.append('<span>/</span>')
     crumb = "".join(items)
-    return ('<section class="page-hero"><div class="container"><div class="page-hero__inner">'
+    cls = "page-hero page-hero--photo" if img else "page-hero"
+    style = (' style="background-image:url(\'%s\')"' % img) if img else ""
+    return ('<section class="%s"%s><div class="container"><div class="page-hero__inner">'
             '<nav class="breadcrumb" aria-label="Fil d’Ariane">%s</nav>'
             '<p class="eyebrow" style="color:var(--gold-light);margin-bottom:14px" data-reveal>%s</p>'
             '<h1 data-reveal>%s</h1>'
             '<p class="lede" data-reveal data-delay="1" style="margin-top:18px">%s</p>'
-            '</div></div></section>' % (crumb, esc(eyebrow), esc(h1), esc(lede)))
+            '</div></div></section>'
+            % (cls, style, crumb, esc(eyebrow), esc(h1), esc(lede)))
 
 def legal_block():
     return ('<section class="section--tight"><div class="container">'
@@ -165,7 +168,8 @@ def build_all():
             '<div class="eco-cat-grid">%s</div></div>'
             % ("Famille", esc(f["name"]), esc(f["description"]), "".join(cc)))
 
-    body = hero(main["eyebrow"], main["h1"], main["description"], crumbs)
+    HERO_IMG = "/assets/img/" + main.get("hero_image", "ecosysteme-hero.jpg")
+    body = hero(main["eyebrow"], main["h1"], main["description"], crumbs, img=HERO_IMG)
     body += ('<section class="section"><div class="container">'
              '<div style="max-width:72ch" data-reveal><p>%s</p></div>'
              '<div class="eco-search" data-reveal data-delay="1">'
@@ -259,8 +263,8 @@ def build_all():
             '<button type="button" id="eco-reset" class="eco-reset">Réinitialiser les filtres</button></div>'
             '</div>')
 
-        body = hero(main["eyebrow"] if False else "La Financière de Rochechouart — Écosystème",
-                    h1, intro, ccrumbs)
+        cat_img = "/assets/img/" + (c.get("hero_image") or main.get("hero_image", "ecosysteme-hero.jpg"))
+        body = hero("La Financière de Rochechouart — Écosystème", h1, intro, ccrumbs, img=cat_img)
         body += ('<section class="section"><div class="container">'
                  + (filters if these else "")
                  + '<div class="eco-grid" id="eco-grid">%s</div>' % cards_html
@@ -313,7 +317,7 @@ def build_all():
                              '<p class="muted">%s</p></div>' % loc)
 
             body = hero("La Financière de Rochechouart — Écosystème", ins["name"],
-                        ins.get("short_spec", c["name"]), fcrumbs)
+                        ins.get("short_spec", c["name"]), fcrumbs, img=cat_img)
             body += ('<section class="section"><div class="container">'
                      '<div class="eco-fiche__head" data-reveal>%s'
                      '<div class="eco-fiche__meta"><p class="eyebrow">%s</p>'
