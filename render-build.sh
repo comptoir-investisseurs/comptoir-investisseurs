@@ -76,8 +76,8 @@ test ! -d "$OUT/.sessions" || { echo "ERREUR : sessions authentifiées présente
 test -f "$OUT/observatoire/admin.html" || { echo "ERREUR : observatoire/admin.html absent"; exit 1; }
 grep -q 'name="robots" content="noindex' "$OUT/observatoire/admin.html" \
   || { echo "ERREUR : observatoire/admin.html sans noindex"; exit 1; }
-grep -q 'name="robots" content="noindex' "$OUT/observatoire/analyses/lire.html" \
-  || { echo "ERREUR : observatoire/analyses/lire.html sans noindex"; exit 1; }
+grep -q 'name="robots" content="noindex' "$OUT/observatoire/ressources/lire.html" \
+  || { echo "ERREUR : observatoire/ressources/lire.html sans noindex"; exit 1; }
 # Les sous-jacents ne doivent apparaître ni dans la page du comparateur, ni
 # dans le catalogue servi : ils vivent dans le seul assets/sous-jacents.js,
 # chargé après le formulaire d'accès.

@@ -13,6 +13,8 @@ ErrorDocument 404 /404.html
   Redirect 301 /glossaire.html https://lesproduitsstructures.fr/comprendre.html#glossaire
   Redirect 301 /emetteurs.html https://lesproduitsstructures.fr/acteurs.html#emetteurs
   Redirect 301 /etablissements.html https://lesproduitsstructures.fr/acteurs.html#etablissements
+  Redirect 301 /analyses.html https://lesproduitsstructures.fr/ressources.html
+  RedirectMatch 301 ^/analyses/(.*)$ https://lesproduitsstructures.fr/ressources/$1
 </IfModule>
 
 # --- Compression --------------------------------------------------------

@@ -11,7 +11,7 @@ Un gabarit unique garantit l'homogénéité en-tête / pied de page / SEO.
 
 Les feuilles obs.css / obs.js sont écrites à la main (non régénérées ici).
 """
-import os, re, html, json, datetime, urllib.parse, hashlib
+import os, re, html, json, shutil, datetime, urllib.parse, hashlib
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(ROOT, "observatoire")
@@ -64,7 +64,7 @@ NAV = [
     ("comprendre.html", "Comprendre"),
     ("guides/",         "Guides"),
     ("acteurs.html",    "Les acteurs"),
-    ("analyses.html",   "Analyses"),
+    ("ressources.html", "Ressources"),
 ]
 
 def e(s):
@@ -3228,7 +3228,10 @@ def page_mentions():
 # ==========================================================================
 #  MAIN
 # ==========================================================================
-OBSOLETES = ["familles.html", "glossaire.html", "emetteurs.html", "etablissements.html"]
+OBSOLETES = ["familles.html", "glossaire.html", "emetteurs.html", "etablissements.html",
+             "analyses.html"]
+# Dossiers d'anciennes adresses, retirés en entier à chaque génération.
+DOSSIERS_OBSOLETES = ["analyses"]
 
 def main():
     os.makedirs(os.path.join(OUT, "assets"), exist_ok=True)
@@ -3237,7 +3240,12 @@ def main():
         path = os.path.join(OUT, f)
         if os.path.exists(path):
             os.remove(path)
-            print(f"  − {f} (fusionné dans un autre onglet)")
+            print(f"  − {f} (adresse abandonnée)")
+    for d in DOSSIERS_OBSOLETES:
+        chemin = os.path.join(OUT, d)
+        if os.path.isdir(chemin):
+            shutil.rmtree(chemin)
+            print(f"  − {d}/ (adresse abandonnée)")
     build_sous_jacents_js()
     build_data_js()
     build_contact_php()
@@ -3253,7 +3261,7 @@ def main():
     page_guides_index()
     for g in GUIDES:
         page_guide(g)
-    page_analyses()
+    page_ressources()
     for a in ARTICLES:
         page_article(a)
     page_lire()
@@ -3266,7 +3274,7 @@ def main():
           f"{len(ETABLISSEMENTS)} établissements · {len(PRODUITS)} structures · "
           f"{len(GLOSSAIRE)} définitions")
     print(f"  Coupons : {min(cp)*100:.1f} % à {max(cp)*100:.1f} % (conditions {MARCHE_REF}).")
-    print(f"  {len(GUIDES)} guides · {len(ARTICLES)} analyse(s) · "
+    print(f"  {len(GUIDES)} guides · {len(ARTICLES)} article(s) · "
           f"sitemap de {n_urls} URL · revue éditoriale {MAJ}")
     manquants = [slugify(em["nom"]) for em in EMETTEURS if not logo_fichier(slugify(em["nom"]))]
     if manquants:
@@ -4843,7 +4851,7 @@ PAGES_INDEXABLES = [
     ("guides/index.html",     "0.8", "monthly"),
     ("comprendre.html",       "0.8", "monthly"),
     ("acteurs.html",          "0.7", "monthly"),
-    ("analyses.html",         "0.6", "weekly"),
+    ("ressources.html",       "0.6", "weekly"),
     ("methodologie.html",     "0.5", "yearly"),
     ("mentions-legales.html", "0.2", "yearly"),
 ]
@@ -4855,7 +4863,7 @@ def build_sitemap():
     for g in GUIDES:
         urls.append((url_abs(f'guides/{g["slug"]}/index.html'), g["maj"], "monthly", "0.7"))
     for a in ARTICLES:
-        urls.append((url_abs(f'analyses/{a["slug"]}/index.html'), a["maj"], "yearly", "0.6"))
+        urls.append((url_abs(f'ressources/{a["slug"]}/index.html'), a["maj"], "yearly", "0.6"))
     body = "\n".join(
         f"  <url>\n    <loc>{e(u)}</loc>\n    <lastmod>{d}</lastmod>\n"
         f"    <changefreq>{f}</changefreq>\n    <priority>{p}</priority>\n  </url>"
@@ -4885,11 +4893,16 @@ def build_htaccess():
         ("glossaire.html",      "comprendre.html#glossaire"),
         ("emetteurs.html",      "acteurs.html#emetteurs"),
         ("etablissements.html", "acteurs.html#etablissements"),
+        ("analyses.html",       "ressources.html"),
     ]
     red = "\n".join(
         f"  Redirect 301 {BASE_PATH}/{a} {url_abs(b.split('#')[0])}"
         + ("#" + b.split("#")[1] if "#" in b else "")
         for a, b in anciennes)
+    # Les fiches d'articles changent de dossier : une règle de préfixe les
+    # couvre toutes, y compris celles publiées après ce renommage.
+    red += (f"\n  RedirectMatch 301 ^{BASE_PATH}/analyses/(.*)$ "
+            f"{url_abs('')}ressources/$1")
     write(".htaccess", f"""# =========================================================================
 #  La Française des Produits Structurés — configuration Apache (Hostinger)
 #  Ce fichier ne concerne que le dossier {BASE_PATH}/ et n'affecte pas
@@ -4989,7 +5002,7 @@ def page_404():
     write("404.html", html_404)
 
 # ==========================================================================
-#  ANALYSES — articles rédigés depuis l'espace Admin
+#  RESSOURCES — articles rédigés depuis l'espace Admin
 #  Les articles vivent dans Supabase (table lfps_articles). `tools/articles-sync.py`
 #  les dépose dans observatoire/data/articles.json ; ce générateur en fait des
 #  pages statiques, donc indexables et lisibles sans JavaScript.
@@ -5153,10 +5166,10 @@ def extrait(a, n=190):
     txt = re.sub(r"\s+", " ", txt).strip()
     return txt if len(txt) <= n else txt[:n].rsplit(" ", 1)[0] + "…"
 
-def ld_analyse(a):
+def ld_ressource(a):
     return {
         "@type": "Article",
-        "@id": url_abs(f'analyses/{a["slug"]}/index.html') + "#article",
+        "@id": url_abs(f'ressources/{a["slug"]}/index.html') + "#article",
         "headline": html.unescape(a["titre"])[:110],
         "description": html.unescape(a["meta_description"] or extrait(a)),
         "inLanguage": "fr-FR",
@@ -5164,49 +5177,49 @@ def ld_analyse(a):
         "dateModified": a["maj"],
         "author": {"@id": f"{BASE_URL}/#organization"},
         "publisher": {"@id": f"{BASE_URL}/#organization"},
-        "mainEntityOfPage": url_abs(f'analyses/{a["slug"]}/index.html'),
+        "mainEntityOfPage": url_abs(f'ressources/{a["slug"]}/index.html'),
         "isAccessibleForFree": True,
         **({"image": a["image"]} if a["image"] else {}),
     }
 
 def carte_article(a, pfx=""):
     cat = f'<p class="eyebrow">{e(a["categorie"])}</p>' if a["categorie"] else ""
-    vignette = (f'<a class="art-card__img" href="{pfx}analyses/{e(a["slug"])}/" tabindex="-1" '
+    vignette = (f'<a class="art-card__img" href="{pfx}ressources/{e(a["slug"])}/" tabindex="-1" '
                 f'aria-hidden="true"><img src="{e(a["image"])}" alt="" loading="lazy" '
                 f'width="640" height="400"></a>' if a["image"] else "")
     return f"""      <article class="card art-card{' art-card--img' if a["image"] else ''}">
         {vignette}
         {cat}
-        <h3><a href="{pfx}analyses/{e(a["slug"])}/">{a["titre"]}</a></h3>
+        <h3><a href="{pfx}ressources/{e(a["slug"])}/">{a["titre"]}</a></h3>
         <p>{e(extrait(a))}</p>
         <p class="art-card__meta"><time datetime="{a["publie_le"]}">{e(date_fr(a["publie_le"]))}</time>
         <span aria-hidden="true">·</span> {minutes_lecture(a)} min de lecture</p>
       </article>"""
 
-def page_analyses():
-    """Index des analyses. La liste est écrite dans le HTML (donc indexable et
+def page_ressources():
+    """Index des ressources. La liste est écrite dans le HTML (donc indexable et
     lisible sans JavaScript) ; obs.js y ajoute, le cas échéant, les articles
     publiés depuis la dernière génération du site."""
     pfx = ""
-    crumb = fil([("Accueil", "index.html"), ("Analyses", "analyses.html")], pfx)
+    crumb = fil([("Accueil", "index.html"), ("Ressources", "ressources.html")], pfx)
     body = hero(
-        "Analyses et commentaires de marché",
+        "Ressources et analyses de marché",
         "Nos notes sur les conditions de marché, les mécanismes et les points "
         "de vigilance des produits structurés. Un regard de conseil, distinct "
         "des fiches techniques du comparateur.",
-        crumb, forme_nom=forme("analyses.html"), pfx=pfx)
+        crumb, forme_nom=forme("ressources.html"), pfx=pfx)
 
     if ARTICLES:
         cartes = "\n".join(carte_article(a, pfx) for a in ARTICLES)
         intro = (f'<p class="eyebrow">{len(ARTICLES)} '
-                 f'{"analyse publiée" if len(ARTICLES) == 1 else "analyses publiées"}</p>')
+                 f'{"article publié" if len(ARTICLES) == 1 else "articles publiés"}</p>')
         vide = ""
     else:
         cartes = ""
         intro = '<p class="eyebrow">Publications</p>'
-        vide = """      <div class="notice" id="analyses-vide" style="margin-top:28px">
+        vide = """      <div class="notice" id="ressources-vide" style="margin-top:28px">
         <span class="notice__i" aria-hidden="true">!</span>
-        <p>Les premières analyses sont en cours de rédaction. En attendant, le
+        <p>Les premiers articles sont en cours de rédaction. En attendant, le
         <a href="comprendre.html">guide complet</a> et les
         <a href="guides/">guides thématiques</a> couvrent l’essentiel des mécanismes.</p>
       </div>"""
@@ -5217,30 +5230,30 @@ def page_analyses():
     {intro}
     <h2 class="title-lg">Nos publications</h2>
     <hr class="rule">
-    <div class="cards cards--art" id="analyses-liste">
+    <div class="cards cards--art" id="ressources-liste">
 {cartes}
     </div>
 {vide}
   </div>
 </section>
 """
-    write("analyses.html", layout(
-        "analyses.html",
-        "Analyses produits structurés : notes de marché | La Française",
+    write("ressources.html", layout(
+        "ressources.html",
+        "Ressources produits structurés : analyses et guides | La Française",
         "Analyses et notes de marché sur les produits structurés : mécanismes, "
         "conditions de marché, points de vigilance. Publications de "
         f"{EDITEUR}.",
         body,
-        graph=[ld_analyse(a) for a in ARTICLES[:10]],
-        crumb_trail=[("Accueil", "index.html"), ("Analyses", "analyses.html")],
+        graph=[ld_ressource(a) for a in ARTICLES[:10]],
+        crumb_trail=[("Accueil", "index.html"), ("Ressources", "ressources.html")],
         extra_js=(f'\n<script src="{v("assets/supabase-obs.js")}"></script>'
                   f'\n<script src="{v("assets/articles.js")}"></script>')))
 
 def page_article(a):
-    chemin = f'analyses/{a["slug"]}/index.html'
+    chemin = f'ressources/{a["slug"]}/index.html'
     pfx = prefix_for(chemin)
-    trail = [("Accueil", "index.html"), ("Analyses", "analyses.html"),
-             (a["titre"], f'analyses/{a["slug"]}/')]
+    trail = [("Accueil", "index.html"), ("Ressources", "ressources.html"),
+             (a["titre"], f'ressources/{a["slug"]}/')]
     crumb = fil(trail, pfx)
 
     autres = [x for x in ARTICLES if x["slug"] != a["slug"]][:3]
@@ -5250,7 +5263,7 @@ def page_article(a):
 <section class="section section--ivory">
   <div class="container">
     <p class="eyebrow">À lire aussi</p>
-    <h2 class="title-lg">Autres analyses</h2>
+    <h2 class="title-lg">Autres articles</h2>
     <hr class="rule">
     <div class="cards cards--art">
 {chr(10).join(carte_article(x, pfx) for x in autres)}
@@ -5280,7 +5293,7 @@ def page_article(a):
     <div class="prose art__corps">
 {rendu_corps(a["corps"])}
     </div>
-    <p class="art__retour"><a class="card__more" href="{pfx}analyses.html">Toutes les analyses</a></p>
+    <p class="art__retour"><a class="card__more" href="{pfx}ressources.html">Toutes les ressources</a></p>
   </div>
 </section>
 {suite}"""
@@ -5289,18 +5302,18 @@ def page_article(a):
         chemin,
         a["meta_title"] or f'{html.unescape(a["titre"])} | La Française',
         a["meta_description"] or extrait(a, 155),
-        body, graph=[ld_analyse(a)], crumb_trail=trail))
+        body, graph=[ld_ressource(a)], crumb_trail=trail))
 
 def page_lire():
-    """Lecteur des analyses mises en ligne depuis la dernière génération du
+    """Lecteur des articles mis en ligne depuis la dernière génération du
     site. Volontairement `noindex` : l'article dispose de sa propre URL
     statique dès la génération suivante, et c'est celle-là qui est indexée."""
     body = """<section class="hero hero--page">
   <div class="hero__grid" aria-hidden="true"></div>
   <div class="container hero__in">
-    <nav class="crumb" aria-label="Fil d’Ariane"><a href="../index.html">Accueil</a><span aria-hidden="true">/</span><a href="../analyses.html">Analyses</a><span aria-hidden="true">/</span><span aria-current="page">Lecture</span></nav>
-    <h1 class="title-xl" id="lire-titre">Analyse</h1>
-    <p class="hero__lede" id="lire-chapo">Chargement de l’analyse…</p>
+    <nav class="crumb" aria-label="Fil d’Ariane"><a href="../index.html">Accueil</a><span aria-hidden="true">/</span><a href="../ressources.html">Ressources</a><span aria-hidden="true">/</span><span aria-current="page">Lecture</span></nav>
+    <h1 class="title-xl" id="lire-titre">Article</h1>
+    <p class="hero__lede" id="lire-chapo">Chargement de l’article…</p>
     <p class="art__meta" id="lire-meta"></p>
   </div>
 </section>
@@ -5310,28 +5323,28 @@ def page_lire():
     <div class="prose art__corps" id="lire-corps">
       <div class="notice">
         <span class="notice__i" aria-hidden="true">!</span>
-        <p>Cette analyse vient d’être publiée&nbsp;: elle se charge depuis notre
+        <p>Cet article vient d’être publié&nbsp;: elle se charge depuis notre
         espace de rédaction.<noscript> Activez JavaScript, ou revenez après la
         prochaine mise à jour du site pour la consulter sous son adresse
         définitive.</noscript></p>
       </div>
     </div>
-    <p class="art__retour"><a class="card__more" href="../analyses.html">Toutes les analyses</a></p>
+    <p class="art__retour"><a class="card__more" href="../ressources.html">Toutes les ressources</a></p>
   </div>
 </section>
 """
-    page = layout("analyses/lire.html", "Analyse | La Française",
-                  "Lecture d’une analyse récemment publiée.", body)
+    page = layout("ressources/lire.html", "Article | La Française",
+                  "Lecture d’un article récemment publié.", body)
     page = page.replace(
         '<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">',
         '<meta name="robots" content="noindex, follow">')
     page = page.replace("</body>",
                         f'<script src="../{v("assets/supabase-obs.js")}"></script>\n'
                         f'<script src="../{v("assets/articles.js")}"></script>\n</body>')
-    write("analyses/lire.html", page)
+    write("ressources/lire.html", page)
 
 # ==========================================================================
-#  ESPACE ADMIN — rédaction des analyses
+#  ESPACE ADMIN — rédaction des articles
 #  Page autonome : ni navigation publique, ni appel à l'action, ni pied de
 #  page. Elle n'est liée depuis aucune page du site et porte un `noindex`.
 #  L'authentification est celle du CRM de La Financière de Rochechouart
@@ -5377,7 +5390,7 @@ def page_admin():
 <div class="adm-login" id="adm-login">
   <form class="adm-login__card" id="adm-login-form" autocomplete="on">
     <span class="brand__mark" aria-hidden="true">{monogramme()}</span>
-    <h1>Rédaction des analyses</h1>
+    <h1>Rédaction des articles</h1>
     <p>Connectez-vous avec vos identifiants {e(EDITEUR)}.</p>
     <label for="adm-email">Adresse électronique</label>
     <input type="email" id="adm-email" autocomplete="username" required>
@@ -5393,7 +5406,7 @@ def page_admin():
   <header class="adm__hdr">
     <span class="adm__marque">{e(SITE)} — Rédaction</span>
     <span class="adm__hdr-actions">
-      <a class="adm__lien" href="analyses.html" target="_blank" rel="noopener">Voir les analyses</a>
+      <a class="adm__lien" href="ressources.html" target="_blank" rel="noopener">Voir les ressources</a>
       <button class="adm__lien" type="button" id="adm-quitter">Se déconnecter</button>
     </span>
   </header>

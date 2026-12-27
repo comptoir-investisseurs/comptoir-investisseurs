@@ -1,11 +1,11 @@
 /* =====================================================================
-   La Française des Produits Structurés — analyses côté public
+   La Française des Produits Structurés — ressources côté public
    Écrit à la main : build-observatoire.py ne régénère jamais ce fichier.
 
    Deux rôles :
-     1. sur analyses.html, compléter la liste écrite dans la page par les
-        analyses mises en ligne depuis la dernière génération du site ;
-     2. sur analyses/lire.html, afficher l'une de ces analyses récentes.
+     1. sur ressources.html, compléter la liste écrite dans la page par les
+        articles mis en ligne depuis la dernière génération du site ;
+     2. sur ressources/lire.html, afficher l'un de ces articles récents.
 
    Le rendu du corps (`OBS_MD.rendu`) est la seule implémentation côté
    navigateur : l'aperçu de l'espace de rédaction s'en sert aussi. Elle doit
@@ -165,8 +165,8 @@
   };
 
   /* ------------------------------------------------------------------ */
-  /*  Lecture publique des analyses                                      */
-  /*  La clé anonyme n'autorise que la lecture des analyses publiées     */
+  /*  Lecture publique des articles                                      */
+  /*  La clé anonyme n'autorise que la lecture des articles publiés     */
   /*  (politique RLS côté base).                                         */
   /* ------------------------------------------------------------------ */
   var BASE = window.OBS_SUPABASE_URL;
@@ -185,18 +185,18 @@
   var CHAMPS = 'slug,titre,chapo,corps,categorie,auteur,temps_lecture,image_url,publie_le';
 
   /* ---------- 1. Index : compléter la liste écrite dans la page ---------- */
-  var liste = document.getElementById('analyses-liste');
+  var liste = document.getElementById('ressources-liste');
 
   function carte(a) {
     var art = document.createElement('article');
     art.className = 'card art-card' + (a.image_url ? ' art-card--img' : '');
-    var lien = 'analyses/lire.html?slug=' + encodeURIComponent(a.slug);
+    var lien = 'ressources/lire.html?slug=' + encodeURIComponent(a.slug);
     art.innerHTML =
       (a.image_url ? '<a class="art-card__img" href="' + lien + '" tabindex="-1" ' +
         'aria-hidden="true"><img src="' + echappe(a.image_url) + '" alt="" loading="lazy" ' +
         'width="640" height="400"></a>' : '') +
       (a.categorie ? '<p class="eyebrow">' + echappe(a.categorie) + '</p>' : '') +
-      '<h3><a href="analyses/lire.html?slug=' + encodeURIComponent(a.slug) + '">' +
+      '<h3><a href="ressources/lire.html?slug=' + encodeURIComponent(a.slug) + '">' +
         echappe(a.titre) + '</a></h3>' +
       '<p>' + echappe(extrait(a)) + '</p>' +
       '<p class="art-card__meta"><time datetime="' + echappe(a.publie_le) + '">' +
@@ -209,11 +209,11 @@
   if (liste) {
     lire('select=' + CHAMPS + '&statut=eq.publie&order=publie_le.desc&limit=40')
       .then(function (arts) {
-        // Les analyses déjà écrites dans la page gardent leur adresse définitive.
+        // Les articles déjà écrits dans la page gardent leur adresse définitive.
         var connus = {};
         Array.prototype.forEach.call(
-          liste.querySelectorAll('a[href^="analyses/"]'), function (a) {
-            var m = /analyses\/([^/]+)\//.exec(a.getAttribute('href'));
+          liste.querySelectorAll('a[href^="ressources/"]'), function (a) {
+            var m = /ressources\/([^/]+)\//.exec(a.getAttribute('href'));
             if (m) connus[decodeURIComponent(m[1])] = true;
           });
 
@@ -223,13 +223,13 @@
         nouvelles.reverse().forEach(function (a) {
           liste.insertBefore(carte(a), liste.firstChild);
         });
-        var vide = document.getElementById('analyses-vide');
+        var vide = document.getElementById('ressources-vide');
         if (vide) vide.hidden = true;
       })
       .catch(function () { /* la liste écrite dans la page reste affichée */ });
   }
 
-  /* ---------- 2. Lecteur d'une analyse récente ---------- */
+  /* ---------- 2. Lecteur d'un article récent ---------- */
   var corpsLecture = document.getElementById('lire-corps');
 
   if (corpsLecture) {
@@ -238,17 +238,17 @@
       corpsLecture.innerHTML =
         '<div class="notice"><span class="notice__i" aria-hidden="true">!</span><p>' +
         echappe(txt) + ' Retrouvez l’ensemble de nos publications sur la page ' +
-        '<a href="../analyses.html">Analyses</a>.</p></div>';
+        '<a href="../ressources.html">Ressources</a>.</p></div>';
       document.getElementById('lire-chapo').textContent = '';
     };
 
     if (!slug) {
-      absente('Aucune analyse n’est demandée dans cette adresse.');
+      absente('Aucun article n’est demandé dans cette adresse.');
     } else {
       lire('select=' + CHAMPS + '&statut=eq.publie&slug=eq.' + encodeURIComponent(slug) + '&limit=1')
         .then(function (arts) {
           var a = arts && arts[0];
-          if (!a) { absente('Cette analyse n’est pas disponible.'); return; }
+          if (!a) { absente('Cet article n’est pas disponible.'); return; }
 
           document.title = a.titre + ' | La Française';
           document.getElementById('lire-titre').textContent = a.titre;
@@ -268,7 +268,7 @@
               '" alt="" width="1280" height="720"></figure>' : '') + rendu(a.corps);
         })
         .catch(function () {
-          absente('Cette analyse n’a pu être chargée.');
+          absente('Cet article n’a pu être chargée.');
         });
     }
   }

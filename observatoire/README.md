@@ -1,7 +1,7 @@
 # La Française des Produits Structurés
 
 Site public dédié au marché des produits structurés : comparateur de structures, guide,
-familles, glossaire, émetteurs, établissements de place et analyses de marché.
+familles, glossaire, émetteurs, établissements de place et ressources rédactionnelles.
 
 **Parti pris éditorial : les indices décrément sont référencés, et signalés.** C'est la
 position exposée sur la page Méthodologie : un décrément proche du dividende réel du panier,
@@ -86,9 +86,9 @@ volatilité, les notations sont révisées sans préavis.
 | `produits.html` | Le comparateur | Tableau filtrable et triable + zone de dépôt « faire analyser un produit » |
 | `comprendre.html` | Comprendre | **3 volets** : le guide (10 chapitres), les 12 familles, le glossaire (73 définitions) |
 | `acteurs.html` | Les acteurs | Bloc éditeur (LFDR) en tête, puis **2 volets** : 22 émetteurs, 39 établissements |
-| `analyses.html` | Analyses | Les articles rédigés depuis l’espace de rédaction (voir plus bas) |
-| `analyses/<slug>/` | *(une page par analyse)* | L’article, avec son `Article` JSON-LD et son fil d’Ariane |
-| `admin.html` | *(non lié, `noindex`)* | Espace de rédaction des analyses |
+| `ressources.html` | Ressources | Les articles rédigés depuis l’espace de rédaction (voir plus bas) |
+| `ressources/<slug>/` | *(une page par article)* | L’article, avec son `Article` JSON-LD et son fil d’Ariane |
+| `admin.html` | *(non lié, `noindex`)* | Espace de rédaction des articles |
 | `methodologie.html` | *(pied de page)* | Grille d’analyse en 6 critères et limites assumées |
 | `mentions-legales.html` | *(pied de page)* | Éditeur, nature des informations, avertissement sur les risques |
 
@@ -301,7 +301,7 @@ référencement sur ces requêtes. La perte est réelle mais circonscrite.
 | Ajouter un nom à masquer | une ligne dans `VOCABULAIRE_SJ` |
 | Paramètre de retour du formulaire | `?acces=1` — surtout pas `?sj=`, déjà pris par le filtre de type |
 
-## Espace de rédaction des analyses
+## Espace de rédaction des articles
 
 `observatoire/admin.html` — **lié depuis aucune page**, `noindex, nofollow`. On y accède en
 tapant l’adresse. La connexion utilise les comptes Supabase du CRM de La Financière de
@@ -314,8 +314,8 @@ Rochechouart : une session déjà ouverte dans le CRM vaut ici aussi (même jeto
 2. y coller le contenu de `supabase-articles.sql` (à la racine du dépôt) et lancer **Run**.
 
 Le fichier crée la table `lfps_articles` et ses règles d’accès : lecture publique des seules
-analyses **publiées**, écriture réservée aux comptes authentifiés. Le relancer ne détruit
-aucune analyse existante.
+articles **publiés**, écriture réservée aux comptes authentifiés. Le relancer ne détruit
+aucun article existant.
 
 ### Rédiger
 
@@ -334,32 +334,32 @@ La conversion ne s'applique qu'au texte visible, jamais à l'intérieur d'une ba
 précaution, l'adresse d'un `href` fraîchement écrit serait reconvertie en lien à l'intérieur
 d'elle-même.
 
-**Enregistrer** garde l’analyse en brouillon ; **Publier** la met en ligne.
+**Enregistrer comme brouillon** garde l’article hors ligne ; **Publier** le met en ligne.
 
-### Les deux chemins d’une analyse publiée
+### Les deux chemins d’un article publié
 
 | | Visible | Adresse | Indexable |
 |---|---|---|---|
-| Dès la publication | oui, en tête de `analyses.html` | `analyses/lire.html?slug=…` | non (`noindex`) |
-| Après régénération du site | oui | `analyses/<slug>/` | oui, avec `Article` JSON-LD et entrée de sitemap |
+| Dès la publication | oui, en tête de `ressources.html` | `ressources/lire.html?slug=…` | non (`noindex`) |
+| Après régénération du site | oui | `ressources/<slug>/` | oui, avec `Article` JSON-LD et entrée de sitemap |
 
-Autrement dit : une analyse publiée est lisible **immédiatement**, sans rien régénérer ni
+Autrement dit : un article publié est lisible **immédiatement**, sans rien régénérer ni
 ré-téléverser. Elle prend son adresse définitive, celle que les moteurs indexent, au prochain
 passage de :
 
 ```bash
-python3 tools/articles-sync.py      # récupère les analyses publiées
+python3 tools/articles-sync.py      # récupère les articles publiés
 python3 build-observatoire.py       # en fait des pages statiques
 ```
 
-`tools/articles-sync.py` dépose les analyses dans `observatoire/data/articles.json`, que le
+`tools/articles-sync.py` dépose les articles dans `observatoire/data/articles.json`, que le
 générateur lit. Ce fichier est versionné : si la synchronisation n’est pas rejouée, le site se
-construit avec les analyses qu’il contient déjà.
+construit avec les articles qu’il contient déjà.
 
 ### Ce qui n’est pas du ressort de cet espace
 
 Dépublier ou supprimer une analyse la retire **de la liste immédiatement**, mais sa page
-statique `analyses/<slug>/` reste en ligne jusqu’à la régénération suivante.
+statique `ressources/<slug>/` reste en ligne jusqu’à la régénération suivante.
 
 ## Logos des émetteurs
 

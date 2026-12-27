@@ -1,5 +1,5 @@
 /* =====================================================================
-   La Française des Produits Structurés — rédaction des analyses
+   La Française des Produits Structurés — rédaction des articles
    Écrit à la main : build-observatoire.py ne régénère jamais ce fichier.
 
    Authentification et stockage : le projet Supabase du site principal. Les
@@ -69,7 +69,7 @@
       return 'Session expirée ou droits insuffisants. Reconnectez-vous.';
     }
     if (err && err.statut === 404) {
-      return 'La table des analyses est absente du projet Supabase. ' +
+      return 'La table des articles est absente du projet Supabase. ' +
              'Exécutez une fois supabase-articles.sql dans le SQL Editor.';
     }
     if (/image_url/.test(m)) {
@@ -443,7 +443,7 @@
   $('adm-form').addEventListener('submit', function (ev) {
     ev.preventDefault();
     agir($('adm-publier'), 'publie',
-      'En ligne. L’article apparaît dès maintenant dans la liste des analyses du site. ' +
+      'En ligne. L’article apparaît dès maintenant dans la liste des ressources du site. ' +
       'Il recevra son adresse définitive, indexable par les moteurs, à la prochaine ' +
       'génération du site.');
   });
