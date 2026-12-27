@@ -1,5 +1,5 @@
 /* =========================================================================
-   Actualités — liste publique (lecture seule, vue cgp_articles_public)
+   Ressources — liste publique (lecture seule, vue cgp_articles_public)
    ========================================================================= */
 (function () {
   'use strict';

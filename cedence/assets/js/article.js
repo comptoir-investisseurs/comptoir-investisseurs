@@ -1,5 +1,5 @@
 /* =========================================================================
-   Actualités — détail d'un article (lecture seule, vue cgp_articles_public)
+   Ressources — détail d'un article (lecture seule, vue cgp_articles_public)
    ========================================================================= */
 (function () {
   'use strict';
@@ -83,6 +83,6 @@
   function showNotFound() {
     document.getElementById('article-eyebrow-title').textContent = 'Article introuvable';
     document.getElementById('article-title').textContent = 'Cet article n’est plus disponible';
-    root.innerHTML = '<p>L’article recherché a peut-être été dépublié ou déplacé. <a href="actualites.html">Retour aux actualités</a>.</p>';
+    root.innerHTML = '<p>L’article recherché a peut-être été dépublié ou déplacé. <a href="ressources.html">Retour aux ressources</a>.</p>';
   }
 })();
