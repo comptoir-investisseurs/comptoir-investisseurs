@@ -196,6 +196,9 @@ l'éditeur subsiste uniquement dans `mentions-legales.html`, où la loi l'impose
   structuration (holding/SPFPL, SCI, donation avant cession) · family office.
 - **Le guide de la cession d'officine** — `guide-cession-officine.html` : page de
   référence (étapes, fiscalité comparée fonds/titres, erreurs fréquentes, glossaire, FAQ).
+- **Ressources** — `ressources.html` (liste) et `article.html` (lecture) : des articles
+  stockés dans Supabase et rédigés depuis `pharmaciens/admin.html`. Voir la section
+  « Section Ressources » plus bas.
 - `contact.html` et `mentions-legales.html` (marque adossée à LFDR).
 
 ### Référencement
@@ -210,6 +213,50 @@ interne dense (blocs « À explorer aussi », index complet dans le guide) et de
 L'adresse de production est définie par `SITE_URL` en tête de `build-pharmaciens.py` :
 **à mettre à jour avant mise en ligne** (elle alimente les liens canoniques, le plan du
 site et les métadonnées de partage).
+
+### Section Ressources (articles)
+
+Les articles ne sont pas générés : ils vivent dans la table `articles` de la **même
+instance Supabase que le CRM**, et se rédigent depuis une page d'administration bâtie sur
+le même mécanisme que `admin.html` du site principal — authentification par email et mot
+de passe, jeton en `sessionStorage`, puis appels REST directs sur PostgREST, sans SDK.
+
+| Fichier | Rôle |
+|---|---|
+| `supabase-articles.sql` | Table, règles d'accès (RLS) et index — à exécuter une fois |
+| `supabase-articles-seed.sql` | Trois articles de départ — facultatif, une fois |
+| `pharmaciens/ressources.html` | Liste publique, filtrable par catégorie |
+| `pharmaciens/article.html` | Lecture d'un article (`article.html?a=<slug>`) |
+| `pharmaciens/admin.html` | Rédaction, prévisualisation, publication, suppression |
+| `pharmaciens/assets/js/ressources.js` | Lecture publique et rendu du markdown |
+| `pharmaciens/assets/js/ressources-admin.js` | Connexion et CRUD |
+| `pharmaciens/assets/css/admin.css` | Styles de la page de rédaction |
+
+Les trois pages HTML sont générées par `build-pharmaciens.py` ; `admin.html`, les deux
+scripts et `admin.css` sont écrits à la main, comme côté LFDR. La configuration Supabase
+n'est pas dupliquée : `build_css()` recopie `assets/js/supabase-config.js` dans
+`pharmaciens/assets/js/`, pour que le site reste autonome une fois déployé seul.
+
+**Accès rédacteur** : les comptes se créent dans Supabase > Authentication. Il n'y a pas
+d'inscription depuis le site. Les règles RLS laissent sortir les articles publiés en
+anonyme et réservent brouillons et écriture aux comptes authentifiés : un article non
+publié est donc invisible du public au niveau de la base, pas seulement à l'affichage.
+
+**Mise en forme** : le corps d'un article est en markdown allégé (`##`, `###`, `-`, `>`,
+`**gras**`, `*italique*`, `[texte](lien)`). Le texte est échappé avant toute mise en
+forme : du HTML saisi dans le corps s'affiche tel quel et ne s'exécute jamais. L'aperçu de
+la page de rédaction passe par la même fonction que le site public (`window.OPArticles`).
+
+**Limite assumée** : les articles sont rendus par le navigateur, pas écrits dans des
+fichiers. Google sait lire ce type de page — `article.html` renseigne à l'exécution son
+titre, sa méta-description, son lien canonique, ses balises Open Graph et un bloc JSON-LD
+`Article` — mais le référencement y reste plus faible que celui des 42 pages statiques, et
+les articles ne figurent pas au `sitemap.xml`. Si la section prend de l'ampleur, l'étape
+suivante est de faire lire la table par `build-pharmaciens.py` au moment de la génération
+pour produire de vraies pages.
+
+**Tester sans Supabase** : un faux serveur PostgREST/GoTrue suffit à exercer la liste, la
+lecture, la connexion et le CRUD hors ligne ; c'est ainsi que la section a été validée.
 
 ### Régénérer
 
@@ -309,10 +356,15 @@ assets/img/*.svg                     Logo, hero et visuels (remplaçables)
 build.py                             Générateur du site LFDR
 
 pharmaciens/                         Site « Officine & Patrimoine » (marque LFDR)
-  index.html, votre-situation.html…  40 pages générées
+  index.html, votre-situation.html…  42 pages générées
+  admin.html                         Rédaction des articles (écrite à la main)
+  assets/js/ressources*.js           Section Ressources (lecture et rédaction)
   assets/css/styles.css              Charte LFDR en palette « vert officine »
   assets/img/                        Visuels de la marque
   sitemap.xml, robots.txt            Référencement
 build-pharmaciens.py                 Générateur du site pharmaciens
 build-pharmaciens-assets.py          Générateur des visuels du site pharmaciens
+pharmaciens-LISEZ-MOI.txt            Notice de mise en ligne, jointe à l'archive
+supabase-articles.sql                Table des articles (section Ressources)
+supabase-articles-seed.sql           Trois articles de départ
 ```

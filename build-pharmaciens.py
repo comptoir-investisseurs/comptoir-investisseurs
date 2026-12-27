@@ -134,11 +134,63 @@ EXTRA_CSS = """
 .site-header.is-solid .brand__logo{ height:38px; }
 .nav{ gap:clamp(14px,1.8vw,30px); }
 
+/* =========================================================================
+   Section Ressources — cartes d'articles et page de lecture
+   ========================================================================= */
+.art-filtres{ display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:38px; }
+.art-filtre{
+  font-family:var(--sans); font-size:.84rem; letter-spacing:.04em; padding:9px 20px;
+  border:1px solid var(--line); border-radius:40px; background:#fff; color:var(--green);
+  cursor:pointer; transition:background .3s var(--ease), color .3s var(--ease), border-color .3s var(--ease);
+}
+.art-filtre:hover{ border-color:var(--gold); color:var(--gold); }
+.art-filtre.is-on{ background:var(--green); border-color:var(--green); color:var(--cream); }
+
+.art-grille{ margin-top:48px; }
+.art-carte{
+  display:flex; flex-direction:column; height:100%; overflow:hidden;
+  background:#fff; border:1px solid var(--line); border-radius:4px;
+  transition:transform .5s var(--ease), box-shadow .5s var(--ease);
+}
+.art-carte:hover{ transform:translateY(-6px); box-shadow:0 24px 50px rgba(4,40,34,.10); }
+.art-carte__media{ display:block; overflow:hidden; aspect-ratio:16/10; }
+.art-carte__media img{ width:100%; height:100%; object-fit:cover; transition:transform .9s var(--ease); }
+.art-carte:hover .art-carte__media img{ transform:scale(1.05); }
+.art-carte__body{ display:flex; flex-direction:column; gap:12px; padding:26px 26px 28px; flex:1; }
+.art-carte__meta{ font-size:.7rem; letter-spacing:.16em; text-transform:uppercase; color:var(--gold); font-weight:500; }
+.art-carte h3{ font-size:1.28rem; line-height:1.25; }
+.art-carte__chapeau{ font-size:.94rem; color:var(--muted); flex:1; line-height:1.65; }
+
+/* Lecture d'un article */
+.art-wrap{ max-width:780px; margin-inline:auto; }
+.art-media{ margin-bottom:44px; }
+.art-media img{ width:100%; aspect-ratio:16/9; object-fit:cover; border-radius:3px; }
+.art-corps h2{ margin-top:52px; }
+.art-corps h3{ font-size:1.22rem; margin-top:34px; margin-bottom:10px; }
+.art-corps .checklist{ margin:22px 0; }
+.art-quote{ margin:38px 0; padding-left:26px; border-left:3px solid var(--gold); }
+.art-quote p{
+  font-family:var(--serif); font-size:1.3rem; font-style:italic; line-height:1.45;
+  color:var(--green); margin:0; text-align:left;
+}
+.art-signature{
+  margin-top:50px; padding-top:22px; border-top:1px solid var(--line);
+  font-size:.72rem; letter-spacing:.2em; text-transform:uppercase; color:var(--gold);
+}
+.art-empty{ text-align:center; padding:70px 20px; color:var(--muted); grid-column:1 / -1; }
+.art-empty .link-arrow{ margin-left:6px; }
+.page-hero .art-meta{
+  font-size:.72rem; letter-spacing:.18em; text-transform:uppercase;
+  color:var(--gold-light); margin:0 0 14px;
+}
+
 @media (max-width:700px){
   /* Cadrage mobile du hero : recentrer sur la pharmacienne et ses rayonnages */
   .hero__bg img{ object-position:34% center; }
   .step{ grid-template-columns:1fr; gap:10px; }
   .figures{ gap:22px; }
+  .art-corps h2{ margin-top:40px; }
+  .art-quote p{ font-size:1.12rem; }
 }
 """
 
@@ -170,6 +222,12 @@ def build_css():
     for name in sorted(os.listdir(src_fonts)):
         if name.endswith(".woff2"):
             shutil.copyfile(os.path.join(src_fonts, name), os.path.join(dst_fonts, name))
+    # Configuration Supabase : une seule source dans le dépôt, recopiée ici pour
+    # que le site reste autonome une fois déployé seul (section Ressources).
+    js_dir = os.path.join(OUT, "assets", "js")
+    os.makedirs(js_dir, exist_ok=True)
+    shutil.copyfile(os.path.join(ROOT, "assets", "js", "supabase-config.js"),
+                    os.path.join(js_dir, "supabase-config.js"))
     fonts = open(os.path.join(ROOT, "assets", "css", "fonts.css"), encoding="utf-8").read()
     fonts = fonts.replace("url(../fonts/", "url(../webfonts/")
     with open(os.path.join(d, "typographie.css"), "w", encoding="utf-8") as f:
@@ -246,7 +304,10 @@ NAV = [
         ("Structuration juridique et fiscale", "structuration-juridique.html"),
         ("Family Office", "family-office.html"),
     ]),
-    ("Le guide", "guide-cession-officine.html", None),
+    ("Ressources", "ressources.html", [
+        ("Articles et analyses", "ressources.html"),
+        ("Le guide de la cession d'officine", "guide-cession-officine.html"),
+    ]),
     ("Contact", "contact.html", None),
 ]
 
@@ -326,7 +387,8 @@ def render_footer():
         'situation individuelle de chaque client et est susceptible d’évoluer.</p>'
         '<div class="footer-bottom">'
           '<span>© <span id="year">%s</span> %s. Tous droits réservés.</span>'
-          '<span><a href="mentions-legales.html">Mentions légales</a> &nbsp;·&nbsp; '
+          '<span><a href="ressources.html">Ressources</a> &nbsp;·&nbsp; '
+          '<a href="mentions-legales.html">Mentions légales</a> &nbsp;·&nbsp; '
           '<a href="contact.html">Contact</a></span>'
         '</div></div></footer>'
       % (ADDRESS, EMAIL, EMAIL, arrow(), datetime.date.today().year, BRAND))
@@ -372,6 +434,7 @@ __BODY__
 </main>
 __FOOTER__
 <script src="../assets/js/main.js"></script>
+__SCRIPTS__
 </body>
 </html>
 """
@@ -432,7 +495,7 @@ def faq_jsonld(items):
     return '{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[%s]}' % ",".join(qs)
 
 def page(slug, title, desc, body, keywords="", home=False, jsonld=None, priority="0.7",
-         full_title=None):
+         full_title=None, scripts=None, sitemap=True):
     objs = [ORG_JSONLD % (SITE_URL, SITE_URL, SITE_URL, EMAIL)] if home else []
     objs += (jsonld or [])
     out = (LAYOUT
@@ -445,10 +508,13 @@ def page(slug, title, desc, body, keywords="", home=False, jsonld=None, priority
            .replace("__BODYCLASS__", ' class="home"' if home else "")
            .replace("__HEADER__", render_header())
            .replace("__FOOTER__", render_footer())
-           .replace("__BODY__", body))
+           .replace("__BODY__", body)
+           .replace("__SCRIPTS__", "".join(
+               '<script src="%s"></script>' % src for src in (scripts or []))))
     with open(os.path.join(OUT, slug), "w", encoding="utf-8") as f:
         f.write(out)
-    PAGES.append((slug, priority))
+    if sitemap:
+        PAGES.append((slug, priority))
     print("wrote pharmaciens/" + slug)
 
 # ==========================================================================
@@ -3155,9 +3221,11 @@ def build_home():
         'erreurs les plus fréquentes, rassemblés en une page de référence.</p>'
         '<p>Il ne remplace ni votre expert-comptable ni votre avocat : il vous permet d’arriver préparé aux '
         'rendez-vous qui comptent.</p>'
-        '<a class="link-arrow" href="guide-cession-officine.html">Lire le guide %s</a></div>'
+        '<a class="link-arrow" href="guide-cession-officine.html">Lire le guide %s</a>'
+        '<a class="link-arrow" href="ressources.html" style="margin-left:28px">Nos articles %s</a></div>'
         '<div class="split__media" data-reveal data-delay="1"><div class="media-frame">'
-        '<img src="assets/img/salon.jpg" alt="Salon baigné de lumière"></div></div></div>' % arrow())
+        '<img src="assets/img/salon.jpg" alt="Salon baigné de lumière"></div></div></div>'
+        % (arrow(), arrow()))
 
     body += section('<div class="quote" data-reveal><p>« Le jour de la signature, un pharmacien cesse d’être '
                     'chef d’entreprise pour devenir investisseur. Personne ne l’a formé à ce métier-là. »</p>'
@@ -3428,6 +3496,86 @@ def build_guide():
 
 
 # ==========================================================================
+# RESSOURCES (articles servis depuis Supabase)
+# ==========================================================================
+ART_SCRIPTS = ["assets/js/supabase-config.js", "assets/js/ressources.js"]
+
+def build_ressources():
+    crumbs = [("Accueil", "index.html"), ("Ressources", None)]
+    body = page_hero("Ressources",
+      "Articles et analyses sur la cession d\u2019officine, la fiscalit\u00e9 du vendeur, le placement du "
+      "capital et la transmission. \u00c9crits pour des pharmaciens titulaires, pas pour des \u00e9pargnants "
+      "en g\u00e9n\u00e9ral.", crumbs)
+
+    body += section(
+        sec_head("Articles et analyses", "Ce que nous observons, dossier apr\u00e8s dossier",
+                 "Chaque texte part d\u2019une question que les titulaires nous posent r\u00e9ellement, et "
+                 "s\u2019arr\u00eate l\u00e0 o\u00f9 commence le conseil personnalis\u00e9.", center=True)
+        + '<div class="art-filtres" id="art-filtres" hidden></div>'
+        + '<div class="grid grid-3 art-grille" id="art-liste">'
+          '<p class="art-empty">Chargement des articles\u2026</p></div>')
+
+    body += section(
+        '<div class="split"><div data-reveal>'
+        '<p class="eyebrow">Le document de r\u00e9f\u00e9rence</p>'
+        '<h2 class="title-lg">Le guide de la cession d\u2019officine</h2><hr class="rule">'
+        '<p class="lede">Les \u00e9tapes, la fiscalit\u00e9 compar\u00e9e du fonds et des titres, les d\u00e9lais '
+        '\u00e0 ne pas manquer, les dix erreurs les plus fr\u00e9quentes et un glossaire \u2014 rassembl\u00e9s en '
+        'une page.</p>'
+        '<p>Il ne remplace ni votre expert-comptable ni votre avocat : il vous permet d\u2019arriver '
+        'pr\u00e9par\u00e9 aux rendez-vous qui comptent.</p>'
+        '<a class="link-arrow" href="guide-cession-officine.html">Lire le guide %s</a></div>'
+        '<div class="split__media" data-reveal data-delay="1"><div class="media-frame">'
+        '<img src="assets/img/salon.jpg" alt="Salon baign\u00e9 de lumi\u00e8re"></div></div></div>' % arrow(),
+        cls="section band-cream")
+
+    body += section(keyword_cloud([
+        "vendre sa pharmacie conseils", "fiscalit\u00e9 cession officine",
+        "placer le produit de la cession", "retraite du pharmacien titulaire",
+        "transmission patrimoine pharmacien", "murs de pharmacie",
+        "apport-cession pharmacien", "revenus apr\u00e8s cession",
+    ], eyebrow="Les sujets que nous traitons"), cls="section--tight band-sand")
+
+    body += cta_band()
+    page("ressources.html", "Ressources",
+         "Articles et analyses pour les pharmaciens qui c\u00e8dent leur officine : fiscalit\u00e9 de la "
+         "cession, placement du capital, retraite et transmission.",
+         body,
+         keywords="articles pharmacien cession, analyses officine, blog gestion de patrimoine pharmacien, "
+                  "conseils vente pharmacie, ressources cession officine",
+         jsonld=[breadcrumb_jsonld(crumbs)], priority="0.8", scripts=ART_SCRIPTS,
+         full_title="Ressources : articles et analyses \u00b7 Officine & Patrimoine")
+
+
+def build_article():
+    """Gabarit de lecture. Le contenu est inject\u00e9 par assets/js/ressources.js
+    \u00e0 partir du param\u00e8tre ?a=<slug> ; la page n\u2019entre donc pas au plan du site."""
+    body = ('<section class="page-hero"><div class="container"><div class="page-hero__inner">'
+            '<nav class="breadcrumb" aria-label="Fil d\u2019Ariane">'
+            '<a href="index.html">Accueil</a><span>/</span>'
+            '<a href="ressources.html">Ressources</a><span>/</span>'
+            '<span id="art-fil" style="color:#fff;opacity:.95">Article</span></nav>'
+            '<p class="art-meta" id="art-meta"></p>'
+            '<h1 id="art-titre">Chargement\u2026</h1>'
+            '<p class="lede" id="art-chapeau" data-delay="1" style="margin-top:18px"></p>'
+            '</div></div></section>')
+    body += section('<div class="art-wrap" id="art-contenu">'
+                    '<p class="art-empty">Chargement de l\u2019article\u2026</p></div>')
+    body += '<section class="section band-cream" id="art-suite" hidden></section>'
+    body += related([("Toutes nos ressources", "ressources.html"),
+                     ("Le guide de la cession d\u2019officine", "guide-cession-officine.html"),
+                     ("Votre situation", "votre-situation.html")])
+    body += cta_band()
+    page("article.html", "Article",
+         "Article de la section Ressources d\u2019Officine & Patrimoine, le conseil patrimonial des "
+         "pharmaciens qui c\u00e8dent leur officine.",
+         body,
+         keywords="article pharmacien cession officine, analyse gestion de patrimoine pharmacien",
+         scripts=ART_SCRIPTS, sitemap=False,
+         full_title="Ressources \u00b7 Officine & Patrimoine")
+
+
+# ==========================================================================
 # CONTACT / MENTIONS LÉGALES
 # ==========================================================================
 def build_contact():
@@ -3586,6 +3734,8 @@ def main():
     for slug, d in SOLUTIONS.items():
         detail_page(slug, d)
     build_guide()
+    build_ressources()
+    build_article()
     build_contact()
     build_mentions()
     build_sitemap()

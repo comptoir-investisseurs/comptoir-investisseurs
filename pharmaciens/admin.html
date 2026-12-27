@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: https:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://qtrjussasvwmiohhblhh.supabase.co">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rédaction des ressources · Officine &amp; Patrimoine</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/img/favicon-16.png">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<link rel="stylesheet" href="assets/css/typographie.css">
+<link rel="stylesheet" href="assets/css/styles.css">
+<link rel="stylesheet" href="assets/css/admin.css">
+</head>
+<body class="adm-body">
+
+<!-- ================= CONNEXION ================= -->
+<div class="adm-login" id="adm-login">
+  <div class="adm-login__card">
+    <img src="assets/img/logo.png" alt="Officine &amp; Patrimoine">
+    <h1>Rédaction des ressources</h1>
+    <p>Connectez-vous avec votre compte pour écrire et publier des articles.</p>
+    <form id="adm-login-form" style="margin-top:26px">
+      <div class="adm-field">
+        <label for="adm-email">Email</label>
+        <input type="email" id="adm-email" autocomplete="email" required>
+      </div>
+      <div class="adm-field">
+        <label for="adm-password">Mot de passe</label>
+        <input type="password" id="adm-password" autocomplete="current-password" required>
+      </div>
+      <button class="btn btn--solid" type="submit" style="width:100%;justify-content:center">Se connecter</button>
+      <p class="adm-status is-err" id="adm-login-error" style="margin-top:14px"></p>
+    </form>
+  </div>
+</div>
+
+<!-- ================= ÉDITEUR ================= -->
+<div class="adm" id="adm">
+
+  <header class="adm-head">
+    <div class="container">
+      <img src="assets/img/logo-light.png" alt="Officine &amp; Patrimoine">
+      <span class="adm-head__sp"></span>
+      <a class="adm-btn" href="ressources.html" target="_blank" rel="noopener">Voir la section</a>
+      <span class="adm-head__user" id="adm-user"></span>
+      <button class="adm-btn" id="adm-logout" type="button">Déconnexion</button>
+    </div>
+  </header>
+
+  <div class="adm-main">
+
+    <aside class="adm-side">
+      <div class="adm-side__head">
+        <h2>Articles</h2>
+        <span class="adm-count" id="adm-count"></span>
+      </div>
+      <div style="padding:0 24px 18px">
+        <button class="btn btn--solid" id="adm-new" type="button"
+                style="width:100%;justify-content:center">Nouvel article</button>
+      </div>
+      <div id="adm-liste"><p class="adm-empty">Chargement…</p></div>
+    </aside>
+
+    <main class="adm-edit">
+      <div id="adm-vide" class="adm-empty">
+        Choisissez un article à gauche, ou créez-en un nouveau.
+      </div>
+
+      <form id="adm-form" hidden>
+        <div class="adm-field">
+          <label for="f-titre">Titre</label>
+          <input type="text" id="f-titre" required>
+        </div>
+
+        <div class="adm-grid">
+          <div class="adm-field">
+            <label for="f-slug">Adresse (slug)</label>
+            <input type="text" id="f-slug" required pattern="[a-z0-9\-]+">
+            <span class="adm-field__hint">article.html?a=<span id="f-slug-echo"></span></span>
+          </div>
+          <div class="adm-field">
+            <label for="f-categorie">Catégorie</label>
+            <input type="text" id="f-categorie" list="adm-categories" placeholder="Fiscalité">
+            <datalist id="adm-categories">
+              <option value="Cession"></option>
+              <option value="Fiscalité"></option>
+              <option value="Placement"></option>
+              <option value="Retraite"></option>
+              <option value="Transmission"></option>
+              <option value="Immobilier"></option>
+            </datalist>
+          </div>
+        </div>
+
+        <div class="adm-field">
+          <label for="f-chapeau">Chapeau</label>
+          <textarea id="f-chapeau" style="min-height:90px"></textarea>
+          <span class="adm-field__hint">Deux ou trois phrases : c'est ce qui s'affiche sur la carte de l'article.</span>
+        </div>
+
+        <div class="adm-grid">
+          <div class="adm-field">
+            <label for="f-image">Image</label>
+            <input type="text" id="f-image" list="adm-images" placeholder="ordonnance.jpg">
+            <datalist id="adm-images"></datalist>
+          </div>
+          <div class="adm-field">
+            <label for="f-date">Date de publication</label>
+            <input type="date" id="f-date">
+          </div>
+          <div class="adm-field">
+            <label for="f-lecture">Temps de lecture (min)</label>
+            <input type="number" id="f-lecture" min="1" max="60">
+          </div>
+          <div class="adm-field">
+            <label for="f-auteur">Signature</label>
+            <input type="text" id="f-auteur" placeholder="Officine &amp; Patrimoine">
+          </div>
+        </div>
+
+        <div class="adm-tabs">
+          <button class="adm-tab is-on" type="button" data-pane="ecrire">Écrire</button>
+          <button class="adm-tab" type="button" data-pane="apercu">Aperçu</button>
+        </div>
+
+        <div id="pane-ecrire">
+          <div class="adm-field">
+            <label for="f-contenu">Corps de l'article</label>
+            <textarea id="f-contenu"></textarea>
+            <span class="adm-field__hint">
+              Mise en forme : <code>##</code> un titre, <code>###</code> un sous-titre,
+              <code>-</code> une puce, <code>&gt;</code> une citation,
+              <code>**gras**</code>, <code>*italique*</code>, <code>[texte](lien.html)</code>.
+              Une ligne vide sépare deux paragraphes.
+            </span>
+          </div>
+        </div>
+
+        <div id="pane-apercu" hidden>
+          <div class="adm-preview art-corps" id="adm-apercu"></div>
+        </div>
+
+        <div class="adm-grid" style="margin-top:26px">
+          <div class="adm-field">
+            <label for="f-meta">Méta-description (référencement)</label>
+            <textarea id="f-meta" style="min-height:80px" maxlength="160"></textarea>
+            <span class="adm-field__hint"><span id="f-meta-count">0</span>/160 caractères.</span>
+          </div>
+          <div class="adm-field">
+            <label for="f-motscles">Mots-clés</label>
+            <textarea id="f-motscles" style="min-height:80px"></textarea>
+            <span class="adm-field__hint">Séparés par des virgules.</span>
+          </div>
+        </div>
+
+        <div class="adm-check">
+          <input type="checkbox" id="f-publie">
+          <label for="f-publie">Publié — visible par les visiteurs du site</label>
+        </div>
+
+        <div class="adm-bar">
+          <button class="btn btn--solid" type="submit">Enregistrer</button>
+          <a class="btn" id="adm-voir" href="#" target="_blank" rel="noopener">Voir la page</a>
+          <span class="adm-status" id="adm-status"></span>
+          <button class="adm-del" id="adm-del" type="button" hidden>Supprimer cet article</button>
+        </div>
+      </form>
+    </main>
+
+  </div>
+</div>
+
+<script src="assets/js/supabase-config.js"></script>
+<script src="assets/js/ressources.js"></script>
+<script src="assets/js/ressources-admin.js"></script>
+</body>
+</html>
